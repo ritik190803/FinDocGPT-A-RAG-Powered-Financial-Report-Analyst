@@ -11,7 +11,7 @@ import chromadb
 from groq import Groq
 from dotenv import load_dotenv
 from sentence_transformers import SentenceTransformer
-from prompt_templates import SYSTEM_PROMPT, USER_PROMPT_TEMPLATE
+from src.prompt_templates import SYSTEM_PROMPT, USER_PROMPT_TEMPLATE
 
 # Load environment variables
 load_dotenv(dotenv_path="fin_doc_api.env")
@@ -66,7 +66,8 @@ User Prompt: "{user_query}"
 
         try:
             response = self.groq_client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                # UPDATE THIS LINE:
+                model="qwen/qwen3.6-27b",
                 messages=[{"role": "user", "content": router_prompt}],
                 temperature=0.0
             )
@@ -167,7 +168,8 @@ User Prompt: "{user_query}"
 
         try:
             chat_completion = self.groq_client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                # UPDATE THIS LINE:
+                model="qwen/qwen3.6-27b", 
                 messages=[
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": user_content}
@@ -178,7 +180,14 @@ User Prompt: "{user_query}"
             end_time = time.time()
             print(f"Groq Response Received in {end_time - start_time:.2f} seconds")
 
-            answer = chat_completion.choices[0].message.content
+            raw_answer = chat_completion.choices[0].message.content
+            
+            # Remove the "thinking" block if it exists
+            if "</think>" in raw_answer:
+                # Split at the end of the thought block and take the second part (the actual answer)
+                answer = raw_answer.split("</think>")[-1].strip()
+            else:
+                answer = raw_answer.strip()
 
             print("\nSTEP 4 : Answer Generated Successfully")
             print("Answer Length :", len(answer))
